@@ -24,6 +24,8 @@ trên cùng cấu hình, không suy ra capacity production từ máy M1.
 
 Các batch có seed cố định: bắt đầu 10 nghìn events + khoảng 20 file unstructured;
 sau khi đúng và đủ tài nguyên mới tăng lên khoảng 1 triệu events + 100 file.
+Riêng tuần 6 sinh thêm log lớn hơn bộ nhớ cấp cho Spark để quan sát shuffle và
+spill. Spill trên một máy giúp hiểu cơ chế, không thay kinh nghiệm chạy cluster.
 Ghi số hàng, kích thước byte, phân bố key và độ lệch; con số hàng riêng lẻ không
 chứng minh khả năng xử lý “at scale”. Kiến trúc đọc streaming/bounded batches,
 giới hạn kích thước và tránh gom cả dataset vào RAM phải được thể hiện trong code.
@@ -34,7 +36,8 @@ giới hạn kích thước và tránh gom cả dataset vào RAM phải được
 flowchart LR
   A[Seeded synthetic sources] --> B[Object storage: immutable raw objects]
   B --> C[Python parsers and Spark transforms]
-  C --> D[ClickHouse raw and staging]
+  C --> P[Object storage: parsed files]
+  P --> D[ClickHouse raw and staging]
   D --> E[dbt facts, dimensions and marts]
   C --> F[Quarantine and extraction manifest]
   G[Airflow: batch orchestration] -.-> C
@@ -45,8 +48,9 @@ flowchart LR
   E -. dbt artifacts .-> I
 ```
 
-Object storage raw lưu file gốc và manifest ingestion; ClickHouse raw lưu các
-record đã parse cùng provenance. Staging chuẩn hóa kiểu dữ liệu, thời gian,
+Object storage raw lưu file gốc và manifest ingestion. Kết quả parse được ghi lại
+object storage theo file format và partition layout người học chọn bằng số đo ở tuần
+2, rồi mới nạp vào ClickHouse. ClickHouse raw lưu các record đã parse cùng provenance. Staging chuẩn hóa kiểu dữ liệu, thời gian,
 dedup và quarantine; marts thể hiện grain nghiệp vụ. Spark xử lý khối lượng/
 shuffle cần thiết; dbt quản lý biến đổi SQL/model/test/docs. Ghi rõ bước thuộc
 Spark hay dbt để tránh hai nơi cùng định nghĩa một metric.
@@ -102,17 +106,17 @@ chế xuất hiện trong mart/log công khai.
 
 | ID | Tình huống | Evidence bắt buộc |
 |---|---|---|
-| AC01 | Luồng S3 → raw → staging → mart | Lệnh chạy, config version và reconciliation counts/sums với fixture có expected result độc lập |
+| AC01 | Luồng S3 → raw → staging → mart | Lệnh chạy, config version và reconciliation counts/sums với fixture có expected result độc lập; số đo và lý do chọn file format, partition layout |
 | AC02 | 2 shard × 1 replica | So sánh query 1/2 shard; duplicate/late version và join có key lệch shard; explain/metrics và lý do chọn keys |
-| AC03 | Incremental/dbt/SCD2 | Full vs incremental/replay/backfill cho cùng kết quả trên fixture; uniqueness, not-null, relationship, non-overlap và boundary-time tests |
+| AC03 | Incremental/dbt/SCD2 | Trên 2 shard × 1 replica: full vs incremental/replay/backfill cho cùng kết quả trên fixture; uniqueness, not-null, relationship, non-overlap và boundary-time tests |
 | AC04 | Airflow/Spark failure | Kill sau partial write; retry hoàn tất với mart không đổi sai; checkpoint chỉ phản ánh dữ liệu commit; log task attempt và Spark metrics |
-| AC05 | Unstructured | Fixture valid/corrupt mỗi modality; query nội dung log/PDF và metadata media; rerun cùng version và đổi extractor version có assertions |
+| AC05 | Unstructured | Fixture valid/corrupt mỗi modality; query nội dung log/PDF và metadata media; rerun cùng version và đổi extractor version có assertions; log lớn hơn bộ nhớ Spark chạy qua Airflow, Spark UI ghi nhận spill, backfill một ngày không đổi ngày khác |
 | AC06 | DQ/ownership | Freshness/completeness/validity có threshold, owner và hành động; inject bad data khiến check fail/quarantine đúng, không chỉ có test luôn xanh |
 | AC07 | Catalog/lineage | Ingest metadata và dbt artifacts thật; query/export chứng minh source → extracted/staging → mart. Bổ sung mapping/API nếu connector không tự suy ra unstructured lineage; ghi phần tự động/manual |
 | AC08 | Security/erasure | Deny thử bằng analyst role; inventory đối tượng giả lập; xóa raw versions/derivatives/tables rồi truy vấn kiểm tra; restore drill áp lại deletion ledger trước khi phục vụ |
 | AC09 | Promotion/rollback | Dev/staging/prod giả lập cùng code, config riêng; tests trước merge, approval trước promotion; thử rollback một schema change và ghi preconditions/khả năng phục hồi |
 | AC10 | Reproducibility | Fresh checkout theo hướng dẫn Linux/macOS; version pins, seed, expected output; ghi OS/architecture thực sự chạy, thời gian/RAM/disk và phần chưa xác minh |
-| AC11 | Communication | Demo 15 phút, PR/ADR/runbook tiếng Anh, trình bày trade-off không dùng AI; dẫn evidence thay cho khẳng định chung chung |
+| AC11 | Communication | Biến một yêu cầu mơ hồ thành requirement có câu hỏi làm rõ, grain, SLA và tiêu chí nghiệm thu; demo 15 phút, PR/ADR/runbook tiếng Anh, trình bày trade-off không dùng AI; dẫn evidence thay cho khẳng định chung chung |
 
 Xóa dữ liệu: delete marker trên S3 versioned bucket chưa tương đương xóa các
 phiên bản; delete request trên ClickHouse chưa tự chứng minh mọi replica/mutation

@@ -3,7 +3,31 @@
 Môi trường tự học hướng tới **Senior Data Engineer / Data Architect**, cùng bộ
 Codex skills có thể cài global và tái sử dụng trên Linux, macOS hoặc cloud workspace.
 
-## Bắt đầu
+## Học theo lộ trình
+
+Lộ trình 8 tuần bám JD Data Engineer VinFast. Mỗi tuần có lý thuyết, bài tập theo
+ngày, cài đặt cần thêm và cửa kiểm tra.
+
+1. Đọc [lộ trình](docs/learning/vinfast-8-week-plan.md) và [cách tự chấm, review](docs/learning/review-guide.md).
+2. Bắt đầu [tuần 1](docs/learning/week-01-foundations.md), chỉ cần Python.
+3. Trước tuần 2, [cài lab](docs/learning/setup.md): Docker và `uv`.
+
+| Tuần | Bài học |
+|---|---|
+| 1 | [Grain, thời gian, Python, retry](docs/learning/week-01-foundations.md) |
+| 2 | [Ingestion, file format, ClickHouse một node](docs/learning/week-02-ingestion-clickhouse.md) |
+| 3 | [ClickHouse nhiều shard](docs/learning/week-03-clickhouse-shards.md) |
+| 4 | [dbt, dimensional model, SCD2 trên cụm](docs/learning/week-04-dbt-modelling.md) |
+| 5 | [Airflow và Spark](docs/learning/week-05-airflow-spark.md) |
+| 6 | [Dữ liệu phi cấu trúc](docs/learning/week-06-unstructured.md) |
+| 7 | [Catalog, bảo mật, erasure, vận hành](docs/learning/week-07-governance-operations.md) |
+| 8 | [Promotion, demo, phỏng vấn thử](docs/learning/week-08-promotion-interview.md) |
+
+[Đặc tả capstone](docs/learning/vinfast-capstone.md) giữ tiêu chí nghiệm thu; [bài đánh
+giá 120 phút](docs/learning/vinfast-baseline-assessment.md) dùng làm rubric. Code lab
+nằm trong [`labs/`](labs/compose.yaml).
+
+## Cài bộ skills
 
 Chuẩn bị Git, Python **3.9+** và Codex. Installer chỉ dùng Python standard library,
 không cần pip, Node.js, cloud account hoặc credential.
@@ -11,15 +35,13 @@ không cần pip, Node.js, cloud account hoặc credential.
 ```sh
 git clone https://github.com/dzisreal/DE_Improve_Skill.git
 cd DE_Improve_Skill
-# Trước khi PR đầu tiên được merge, checkout nhánh này:
-git switch feat/global-de-skills-bootstrap
 python3 scripts/validate_bundle.py
 python3 codex-global-skills/install.py --check
 python3 codex-global-skills/install.py
 ```
 
-Sau khi merge, dùng `main` hoặc một commit đã được kiểm chứng thay cho nhánh PR.
-Mở chat Codex mới sau khi cài. Mặc định skills nằm trong `~/.agents/skills/`, dùng
+Dùng `main` hoặc một commit đã được kiểm chứng. Mở chat Codex mới sau khi cài.
+Mặc định skills nằm trong `~/.agents/skills/`, dùng
 cho mọi project của **cùng tài khoản trên cùng máy**. Cài trên cloud không tự cài
 trên Mac hay môi trường cloud khác.
 
@@ -38,10 +60,6 @@ Ví dụ: `Dùng $data-review review thay đổi SQL trên nhánh này so với 
 
 ## Tài liệu
 
-- [Lộ trình VinFast: 8 tuần, 2 giờ/ngày](docs/learning/vinfast-8-week-plan.md)
-- [Bắt đầu tuần 1: bài học và bài tập cho từng buổi 2 giờ](docs/learning/week-01-foundations.md)
-- [Bài đánh giá đầu vào: 120 phút](docs/learning/vinfast-baseline-assessment.md)
-- [Đặc tả dự án thực hành và tiêu chí nghiệm thu](docs/learning/vinfast-capstone.md)
 - [Cài đặt, cập nhật và gỡ bỏ trên Linux/macOS](docs/installation.md)
 - [Sử dụng skills và phân biệt phạm vi global/project](docs/usage.md)
 - [Kiểm tra, đóng gói và bảo trì nguồn](docs/maintenance.md)
