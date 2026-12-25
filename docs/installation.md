@@ -31,8 +31,6 @@ Các bản phân phối khác dùng package manager tương ứng. Sau đó:
 ```sh
 git clone https://github.com/dzisreal/DE_Improve_Skill.git
 cd DE_Improve_Skill
-# Chỉ cần trước khi PR đầu được merge; sau đó dùng main hoặc commit đã chọn.
-git switch feat/global-de-skills-bootstrap
 python3 scripts/validate_bundle.py
 python3 codex-global-skills/install.py --check
 python3 codex-global-skills/install.py
@@ -48,13 +46,12 @@ Tools bằng `xcode-select --install`. Nếu máy đã có Homebrew, có thể c
 ```sh
 git clone https://github.com/dzisreal/DE_Improve_Skill.git
 cd DE_Improve_Skill
-git switch feat/global-de-skills-bootstrap
 python3 scripts/validate_bundle.py
 python3 codex-global-skills/install.py --check
 python3 codex-global-skills/install.py
 ```
 
-Sau merge, thay nhánh PR bằng `main` hoặc commit đã chọn. Bộ cài chỉ copy tài liệu
+Dùng `main` hoặc commit đã chọn. Bộ cài chỉ copy tài liệu
 và script Python, không có binary phụ thuộc Intel/ARM; chưa cần cài Spark hoặc JVM.
 
 ## Cài từ ZIP, dùng trên máy khác hoặc offline

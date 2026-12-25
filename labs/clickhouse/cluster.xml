@@ -1,0 +1,15 @@
+<clickhouse>
+    <!-- 2 shard x 1 replica: chứng minh sharding, không chứng minh failover. -->
+    <remote_servers replace="true">
+        <lab>
+            <secret from_env="CLUSTER_SECRET"/>
+            <shard><replica><host>ch1</host><port>9000</port></replica></shard>
+            <shard><replica><host>ch2</host><port>9000</port></replica></shard>
+        </lab>
+    </remote_servers>
+    <!-- ON CLUSTER cần Keeper; lab dùng Keeper nhúng trong ch1. -->
+    <zookeeper>
+        <node><host>ch1</host><port>9181</port></node>
+    </zookeeper>
+    <distributed_ddl><path>/clickhouse/task_queue/ddl</path></distributed_ddl>
+</clickhouse>
