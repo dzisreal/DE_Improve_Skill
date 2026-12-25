@@ -98,14 +98,14 @@ docker stats --no-stream
 docker compose stop
 ```
 
-`docker compose stop` giữ dữ liệu. `docker compose down -v` **xóa toàn bộ dữ liệu lab**
-trong S3, ClickHouse và cache Spark; chỉ dùng khi muốn làm lại từ đầu. Không dùng
+`docker compose stop` giữ dữ liệu. `docker compose --profile jobs down -v` **xóa toàn bộ dữ
+liệu lab** trong S3, ClickHouse và cache Spark; chỉ dùng khi muốn làm lại từ đầu. Không dùng
 `docker system prune` vì lệnh đó ảnh hưởng cả project khác.
 
 ## Cập nhật và gỡ bỏ
 
 Đổi version là một PR riêng: sửa `compose.yaml`, `pyproject.toml` hoặc `airflow.sh`, chạy
-`uv lock`, rồi chạy lại các bước kiểm tra ở trên. Để gỡ lab: chạy `docker compose down -v`
+`uv lock`, rồi chạy lại các bước kiểm tra ở trên. Để gỡ lab: chạy `docker compose --profile jobs down -v`
 trong `labs/`, xóa `labs/.venv` và `labs/airflow/.venv`, rồi xóa ba image có trong
 `compose.yaml` bằng `docker image rm`.
 
