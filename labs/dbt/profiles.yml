@@ -1,0 +1,13 @@
+# Không ghi mật khẩu ở đây. Tuần 8 thêm target staging và prod.
+de_lab:
+  target: dev
+  outputs:
+    dev:
+      type: clickhouse
+      schema: dev
+      host: "{{ env_var('CLICKHOUSE_HOST') }}"
+      port: "{{ env_var('CLICKHOUSE_PORT') | int }}"
+      user: "{{ env_var('CLICKHOUSE_USER') }}"
+      password: "{{ env_var('CLICKHOUSE_PASSWORD') }}"
+      cluster: lab
+      threads: 2

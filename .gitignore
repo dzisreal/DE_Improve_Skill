@@ -8,3 +8,10 @@ __pycache__/
 /dist/
 /codex-global-skills.zip
 /codex-global-skills/verification.json
+/labs/data/
+/labs/results/
+/labs/airflow/home/
+/labs/dbt/logs/
+/labs/dbt/target/
+/labs/dbt/dbt_packages/
+/labs/dbt/.user.yml

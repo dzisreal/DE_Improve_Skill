@@ -1,0 +1,62 @@
+# Lab local, dữ liệu giả lập. Cổng chỉ mở trên 127.0.0.1.
+# Tuần 2: docker compose up -d s3 ch1      Tuần 3 trở đi: thêm ch2
+name: de-lab
+
+x-clickhouse: &clickhouse
+  image: clickhouse/clickhouse-server:26.8
+  mem_limit: 2g
+  ulimits: {nofile: 262144}
+  environment: &clickhouse-env
+    CLICKHOUSE_USER: ${CLICKHOUSE_USER:?copy .env.example to .env}
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?copy .env.example to .env}
+    CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    CLUSTER_SECRET: ${CLUSTER_SECRET:?copy .env.example to .env}
+
+services:
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: server -dir=/data -filer -s3 -s3.port=8333 -master.volumeSizeLimitMB=256
+    mem_limit: 768m
+    environment: &s3-env
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?copy .env.example to .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?copy .env.example to .env}
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [s3-data:/data]
+
+  ch1:
+    <<: *clickhouse
+    hostname: ch1
+    ports: ["127.0.0.1:8123:8123"]
+    volumes:
+      - ./clickhouse/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
+      - ./clickhouse/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ch1-data:/var/lib/clickhouse
+
+  ch2:
+    <<: *clickhouse
+    hostname: ch2
+    ports: ["127.0.0.1:8124:8123"]
+    volumes:
+      - ./clickhouse/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
+      - ch2-data:/var/lib/clickhouse
+
+  # Chạy theo job: docker compose run --rm spark <đường dẫn job trong /work>
+  spark:
+    image: apache/spark:4.3.0-java21-python3
+    profiles: [jobs]
+    mem_limit: 3g
+    user: root
+    working_dir: /work
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    environment: *s3-env
+    ports: ["127.0.0.1:4040:4040"]
+    volumes:
+      - ..:/work
+      - ivy-cache:/root/.ivy2.5.2
+      - ./spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+volumes:
+  s3-data:
+  ch1-data:
+  ch2-data:
+  ivy-cache:
