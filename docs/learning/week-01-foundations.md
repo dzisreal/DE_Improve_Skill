@@ -31,12 +31,11 @@ Không cần pip package hay virtualenv cho fixture này. Lệnh chung trong Ter
 ```sh
 git clone https://github.com/dzisreal/DE_Improve_Skill.git
 cd DE_Improve_Skill
-git switch docs/vinfast-8-week-plan
 python3 -c "import sqlite3, sys; print(sys.version); print(sqlite3.sqlite_version); assert sys.version_info >= (3, 9); assert sqlite3.sqlite_version_info >= (3, 25)"
 ```
 
 Nếu đã clone, dùng checkout đó; với working tree sạch chạy `git fetch origin`
-rồi `git switch docs/vinfast-8-week-plan` và `git pull --ff-only`. Không reset
+rồi `git switch main` và `git pull --ff-only`. Không reset
 bài làm chưa commit. Khi bắt đầu bài tập, tạo nhánh riêng:
 
 ```sh
@@ -45,8 +44,8 @@ mkdir -p exercises/week01 docs/learning/evidence
 ```
 
 Tên nhánh/path là quy ước cho bài làm sẽ tạo, chưa phải code đã triển khai sẵn.
-Nếu nhánh đã tồn tại, switch về nhánh đó thay vì tạo lại. Sau khi PR kế hoạch
-được merge, có thể bắt đầu nhánh học từ `main` đã cập nhật.
+Nếu nhánh đã tồn tại, switch về nhánh đó thay vì tạo lại. Trên macOS, đặt checkout
+ngoài `Documents`/`Desktop` nếu các thư mục này đồng bộ iCloud.
 
 Sao chép block sau vào `exercises/week01/day01.py`, rồi chạy
 `python3 exercises/week01/day01.py`. Đây chỉ là fixture và truy vấn kiểm tra
@@ -99,6 +98,45 @@ Timestamp của fixture cố định format UTC `Z` nên phép so sánh chuỗi 
 thứ tự thời gian. Khi nhận input nhiều timezone/format, phải parse và chuẩn hóa;
 không áp dụng giả định này cho mọi chuỗi timestamp. SQLite dùng để luyện logic,
 không chứng minh ClickHouse storage semantics hoặc hành vi Spark connector.
+
+## Lý thuyết cốt lõi của tuần
+
+Đọc phần của ngày nào trong 20 phút đầu ngày đó, rồi viết lại bằng lời của mình.
+
+**Grain (ngày 1).** Grain là câu trả lời cho "một dòng đại diện cho cái gì?". Bảng raw có
+grain là một *lần nhận* bản ghi; bảng canonical có grain là một *event*; mart có grain là
+một *xe trong một ngày*. Lỗi cộng trùng gần như luôn đến từ việc aggregate ở grain này
+trong khi tưởng dữ liệu đang ở grain khác. `DISTINCT` chỉ giấu triệu chứng, vì hai version
+khác nhau của cùng event không giống hệt nhau nên vẫn lọt qua.
+
+**Ba loại thời gian (ngày 1–2).** *Event time*: lúc sự việc xảy ra, quyết định dòng đó thuộc
+ngày nghiệp vụ nào. *Ingestion time*: lúc hệ thống nhận, quyết định batch nào cần đọc.
+*Version*: thứ tự các bản sửa của cùng một event, quyết định bản nào thắng. Dùng nhầm loại
+này thay loại kia vẫn ra số trông hợp lý, nên phải có test.
+
+**Watermark và incremental (ngày 2).** Watermark là mốc "đã đọc tới đâu". Đặt mốc trên event
+time sẽ bỏ sót dữ liệu đến muộn, vì event cũ có thể tới sau. Incremental đúng cần hai bước:
+tìm phần input mới, rồi tính lại *mọi* output bị input đó ảnh hưởng, kể cả ngày trong quá
+khứ. Phép thử chuẩn: kết quả incremental phải bằng full rebuild.
+
+**SCD2 (ngày 3).** Thuộc tính thay đổi theo thời gian được lưu thành nhiều dòng, mỗi dòng có
+khoảng hiệu lực. Khoảng nửa mở `[valid_from, valid_to)` cho mỗi thời điểm đúng một dòng: mốc
+chuyển thuộc về dòng mới. Khoảng đóng hai đầu làm mốc chuyển khớp hai dòng và nhân đôi fact;
+trừ đi một giây hoặc một phút thì để lại khe hở.
+
+**Lỗi cú pháp và lỗi contract (ngày 4).** JSON parse được chưa chắc dùng được. Lỗi cú pháp:
+không đọc được cấu trúc. Lỗi contract: đọc được nhưng vi phạm thỏa thuận, ví dụ km âm. Cả
+hai vào quarantine kèm lý do và vị trí. Lỗi I/O thì khác: phải dừng job, vì phần chưa đọc
+không phải là dữ liệu xấu mà là dữ liệu chưa xử lý.
+
+**Generator (ngày 5).** Generator trả từng phần tử khi được hỏi, nên bộ nhớ không tăng theo
+kích thước file. Lợi ích mất ngay khi có bước gom hết lại: `list()`, `sorted()`, hoặc một
+dict lưu mọi khóa đã gặp.
+
+**Transaction và idempotency (ngày 6).** Trạng thái job và dữ liệu đã commit là hai chuyện
+khác nhau: job lỗi vẫn có thể để lại dữ liệu ở sink. Idempotent nghĩa là chạy lại cho cùng
+trạng thái cuối. Ba cách thường gặp: ghi đè trọn một partition; upsert theo khóa và version;
+ghi vào chỗ tạm rồi publish một lần. Checkpoint chỉ được ghi *sau khi* dữ liệu đã commit.
 
 ## Ngày 1 — Grain và lựa chọn version
 
@@ -220,6 +258,17 @@ của Spark đều partial hoặc đều atomic.
 và review evidence; 15 phút learning log/PR. Quiz dùng fixture mới, không chép
 lại output của ngày 1. Nếu cần, dùng chính buổi này hoàn thiện phần bài làm
 chưa có evidence, không làm lại toàn bộ assessment 120 phút.
+
+Fixture mới cho quiz, chỉ cần Python, không cần Docker:
+
+```sh
+python3 labs/generate.py --events 2000 --seed 21
+```
+
+Đọc các file trong `labs/data/raw/telemetry/`, tính `telemetry` và `vehicle_daily_km`, ghi ra
+`labs/results/week01.json` rồi chạy `python3 labs/check.py labs/results/week01.json`. Cách ghi
+file và cách chấm ba lớp nằm ở [hướng dẫn review](review-guide.md). Làm xong mới mở
+`labs/data/expected.json`.
 
 | Cửa kiểm tra | Điều kiện đạt |
 |---|---|
